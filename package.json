@@ -1,0 +1,18 @@
+{
+  "name": "catan-like",
+  "version": "0.1.0",
+  "description": "网页版卡坦岛风格策略桌游：Three.js 2.5D + Socket.IO 多人联机",
+  "type": "module",
+  "scripts": {
+    "start": "node server/src/index.js",
+    "dev": "node --watch server/src/index.js",
+    "test": "node --test server/test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.3"
+  }
+}

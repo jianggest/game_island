@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>开拓岛 · 卡坦风格策略桌游</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- 登录 / 大厅 -->
+  <div id="screen-lobby" class="screen">
+    <div class="lobby-card">
+      <h1>🏝 开拓岛</h1>
+      <p class="subtitle">卡坦风格 · 2.5D 多人策略桌游</p>
+      <details class="game-intro" open>
+        <summary>📖 玩法说明</summary>
+        <div class="intro-body">
+          <p>在岛上抢占地盘、采集资源、扩张领地，<b>率先达到 10 分</b>者获胜。</p>
+          <ul>
+            <li><b>开局</b>：轮流放置 2 座村庄和 2 条道路。</li>
+            <li><b>掷骰</b>：每回合掷两颗骰子，与点数相同的地块产出资源，发给挨着它的村庄(×1)/城市(×2)的主人。</li>
+            <li><b>建造</b>：用资源造道路、村庄(1分)，把村庄升级为城市(2分)，或买发展卡。</li>
+            <li><b>交易</b>：可与银行按兑换率换货，或向其他玩家发起报价。</li>
+            <li><b>掷出 7</b>：手牌超 7 张要弃一半，并移动强盗封锁一块地、抢一张牌。</li>
+            <li><b>加分</b>：最长路 +2 分，最大军队 +2 分。</li>
+          </ul>
+          <p class="intro-tip">提示：建村庄需先有连到该路口的道路，且要与已有建筑间隔 2 条边。</p>
+        </div>
+      </details>
+      <label>你的昵称
+        <input id="input-name" maxlength="12" placeholder="输入昵称" />
+      </label>
+      <div class="lobby-section">
+        <h3>创建房间</h3>
+        <div class="row">
+          <label>地图
+            <select id="select-map">
+              <option value="island">海岛模式（经典 19 格）</option>
+              <option value="land">陆地模式（37 格 + 集市）</option>
+            </select>
+          </label>
+          <label>人数
+            <select id="select-players">
+              <option value="4">4 人</option>
+              <option value="3">3 人</option>
+              <option value="2">2 人</option>
+            </select>
+          </label>
+          <label>回合限时
+            <select id="select-timer">
+              <option value="0">不限时</option>
+              <option value="60">60 秒</option>
+              <option value="90">90 秒</option>
+              <option value="120">120 秒</option>
+            </select>
+          </label>
+        </div>
+        <button id="btn-create" class="primary">创建房间</button>
+      </div>
+      <div class="lobby-section">
+        <h3>加入房间</h3>
+        <div class="row">
+          <input id="input-code" maxlength="4" placeholder="房间码" style="text-transform: uppercase" />
+          <button id="btn-join" class="primary">加入</button>
+        </div>
+      </div>
+      <p id="lobby-error" class="error"></p>
+    </div>
+  </div>
+
+  <!-- 房间等待室 -->
+  <div id="screen-room" class="screen hidden">
+    <div class="lobby-card">
+      <h1>房间 <span id="room-code" class="room-code"></span></h1>
+      <p class="subtitle" id="room-settings"></p>
+      <ul id="room-players" class="room-players"></ul>
+      <button id="btn-start" class="primary hidden">开始游戏</button>
+      <p class="subtitle" id="room-wait-tip">等待房主开始游戏…</p>
+      <p id="room-error" class="error"></p>
+      <button id="btn-leave" class="ghost-btn">离开房间</button>
+    </div>
+  </div>
+
+  <!-- 游戏主界面 -->
+  <div id="screen-game" class="screen hidden">
+    <div id="canvas-container"></div>
+
+    <!-- 顶部：回合信息 -->
+    <div id="top-bar">
+      <div id="turn-indicator"></div>
+      <div id="dice-display" class="hidden"><span class="die" id="die1"></span><span class="die" id="die2"></span></div>
+      <div id="phase-hint"></div>
+      <div id="timer-display" class="hidden"></div>
+      <button id="btn-exit" class="topbar-btn" title="退出对局，返回大厅">🚪 退出</button>
+    </div>
+
+    <!-- 左侧：玩家总览 -->
+    <div id="players-panel"></div>
+
+    <!-- 右侧：日志 + 聊天 -->
+    <div id="log-panel">
+      <div id="log-list"></div>
+      <form id="chat-form">
+        <input id="chat-input" maxlength="200" placeholder="发送消息… (回车)" autocomplete="off" />
+      </form>
+    </div>
+
+    <!-- 底部：手牌 + 操作 -->
+    <div id="bottom-bar">
+      <div id="resource-bar"></div>
+      <div id="action-bar">
+        <button id="btn-roll" class="action primary">🎲 掷骰</button>
+        <span class="cost-hint" data-cost="road"><button id="btn-build-road" class="action">🛤 道路</button></span>
+        <span class="cost-hint" data-cost="settlement"><button id="btn-build-settlement" class="action">🏠 村庄</button></span>
+        <span class="cost-hint" data-cost="city"><button id="btn-build-city" class="action">🏰 城市</button></span>
+        <span class="cost-hint" data-cost="devCard"><button id="btn-buy-dev" class="action">🃏 买发展卡</button></span>
+        <button id="btn-dev-cards" class="action">📜 我的发展卡</button>
+        <button id="btn-trade" class="action">🔄 交易</button>
+        <button id="btn-cancel-mode" class="action warn hidden">✖ 取消放置</button>
+        <button id="btn-skip-roads" class="action warn hidden">跳过免费道路</button>
+        <button id="btn-end-turn" class="action danger">⏭ 结束回合</button>
+      </div>
+    </div>
+
+    <!-- 通用对话框容器 -->
+    <div id="dialog-overlay" class="hidden">
+      <div id="dialog-box"></div>
+    </div>
+
+    <div id="toast"></div>
+    <div id="cost-tooltip"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
